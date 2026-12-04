@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <array>
+#include <atomic>
 #include <cctype>
 #include <cmath>
 #include <cstddef>
@@ -1178,8 +1179,19 @@ inline const std::vector<std::string>& OverlayRoots() {
     return Get().overlayRoots;
 }
 
-inline void LogVsyncWarningSuppressed() {
+// Logged at most once per run. Returns false when an earlier call already logged it.
+inline bool LogVsyncWarningSuppressed() {
+    static std::atomic<bool> logged{false};
+    if (logged.exchange(true)) {
+        return false;
+    }
     std::cout << "VSync is off, in-game warning suppressed by suppress_vsync_warning=true."
+              << std::endl;
+    return true;
+}
+
+inline void LogVsyncWarningToggled(bool suppressed) {
+    std::cout << "Hide VSync warning turned " << (suppressed ? "on" : "off") << " in settings."
               << std::endl;
 }
 
