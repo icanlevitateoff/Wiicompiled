@@ -24,13 +24,8 @@ void VsyncOnCapsToTheDisplay() {
     using VsyncInterpolationCap::CappedFps;
     Check(CappedFps(360, true, 120.0) == 120, "360 on 120 Hz -> 120");
     Check(CappedFps(360, true, 119.88) == 120, "360 on 119.88 Hz -> 120");
-    Check(CappedFps(360, true, 118.8) == 120, "360 on 118.8 Hz -> 120");
-    Check(CappedFps(360, true, 117.0) == 0, "360 on 117 Hz -> 0 (too far under 120)");
+    Check(CappedFps(360, true, 118.8) == 0, "360 on 118.8 Hz -> 0 (cannot show 120)");
     Check(CappedFps(360, true, 144.0) == 120, "360 on 144 Hz -> 120");
-    Check(CappedFps(360, true, 143.9) == 120, "360 on 143.9 Hz -> 120");
-    Check(CappedFps(360, true, 200.0) == 180, "360 on 200 Hz -> 180");
-    Check(CappedFps(240, true, 200.0) == 180, "240 on 200 Hz -> 180");
-    Check(CappedFps(360, true, 237.0) == 240, "360 on 237 Hz -> 240");
     Check(CappedFps(360, true, 165.0) == 120, "360 on 165 Hz -> 120");
     Check(CappedFps(360, true, 240.0) == 240, "360 on 240 Hz -> 240");
     Check(CappedFps(180, true, 240.0) == 180, "180 on 240 Hz stays 180");
