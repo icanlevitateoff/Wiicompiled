@@ -1310,8 +1310,8 @@ void DrawGraphicsSettings() {
         ImGui::Indent();
         if (ImGui::Checkbox("Hide VSync warning", &g_suppressVsyncWarning)) {
             RuntimeConfigFile::SetSuppressVsyncWarning(g_suppressVsyncWarning);
-            if (g_suppressVsyncWarning) {
-                RuntimeConfigFile::LogVsyncWarningSuppressed();
+            if (!g_suppressVsyncWarning || !RuntimeConfigFile::LogVsyncWarningSuppressed()) {
+                RuntimeConfigFile::LogVsyncWarningToggled(g_suppressVsyncWarning);
             }
         }
         ImGui::Unindent();
