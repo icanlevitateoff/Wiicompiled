@@ -14,6 +14,7 @@
   <a href="https://github.com/patchzyy/Wiicompiled/releases"><img alt="Total downloads" src="https://img.shields.io/github/downloads/patchzyy/Wiicompiled/total?color=00B8D9&amp;logo=github"></a>
   <a href="LICENSE"><img alt="License: GPLv3" src="https://img.shields.io/badge/license-GPLv3-2EA44F?logo=gnu&amp;logoColor=white"></a>
 </p>
+A fork of Patchzyy's Wiicompiled project that makes some changes that I'm not confident enough in to PR. The changes technically work, but I don't have enough C++ knowledge to confidently commit them to the main project. If someone else wants to work on my patches and make them upstream compliant, they're free to do so.
 
 A native PC port of Mario Kart Wii, made with static recompilation.
 
