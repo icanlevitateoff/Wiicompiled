@@ -12,7 +12,6 @@
 #include "perf_stats.h"
 #include "runtime_config.h"
 #include "runtime_log.h"
-#include "vsync_interpolation_cap.h"
 #include "wiimote_host.h"
 
 #include <imgui.h>
@@ -209,29 +208,6 @@ bool IsHighResolutionScale(float scale) {
 
 bool IsHighFrameRateMode() {
     return kFrameInterpolationTargetFps[static_cast<size_t>(g_frameInterpolationMode)] > 60;
-}
-
-// The interpolation rate last handed to aurora, after the VSync cap. Checked every frame so the cap
-// follows VSync toggles and refresh-rate changes; aurora is only told when the rate really changes,
-// since each call restarts its slot backoff.
-uint32_t g_appliedFrameInterpolationFps = 0;
-
-void ApplyFrameInterpolationFps(bool force = false) {
-    const uint32_t targetFps = kFrameInterpolationTargetFps[static_cast<size_t>(g_frameInterpolationMode)];
-    const double refreshRate = aurora_get_display_refresh_rate();
-    const uint32_t fps = VsyncInterpolationCap::CappedFps(targetFps, g_vsync, refreshRate);
-    if (!force && fps == g_appliedFrameInterpolationFps) {
-        return;
-    }
-    if (fps != targetFps) {
-        RT_LOGF(RT_TAG_GX, "VSync on: capping frame interpolation to %u FPS for a %.0f Hz display.\n", fps,
-                refreshRate);
-    } else if (g_appliedFrameInterpolationFps != targetFps && !force) {
-        RT_LOGF(RT_TAG_GX, "Frame interpolation back to %u FPS.\n", fps);
-    }
-    GX_SYNC_INLINE();
-    aurora_set_frame_interpolation_fps(fps);
-    g_appliedFrameInterpolationFps = fps;
 }
 
 void SetResolutionScale(float scale) {
@@ -1278,8 +1254,6 @@ void DrawGraphicsSettings() {
             // Re-apply exclusive mode so the display refresh tracks the new target.
             aurora_set_display_mode(AURORA_DISPLAY_MODE_EXCLUSIVE);
         }
-        // Exclusive mode picked its refresh from the uncapped target; now cap for that refresh.
-        ApplyFrameInterpolationFps(true);
     }
     ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + 380.0f);
     ImGui::TextDisabled("Frame interpolation is experimental, you might find visual artifacts");
@@ -2089,7 +2063,6 @@ void InitializeRuntimeSettings() noexcept {
     aurora_set_frame_interpolation_fps(targetFps);
     aurora_set_display_mode(static_cast<AuroraDisplayMode>(g_displayMode));
     g_displayMode = static_cast<int>(aurora_get_display_mode());
-    ApplyFrameInterpolationFps(true);
     aurora_set_disable_copy_filter(g_disableCopyFilter);
     aurora_set_skip_unready_pipelines(g_skipUnreadyPipelines);
     VI_HLE_SetLateTickStart(g_lateTickStart);
@@ -2173,7 +2146,6 @@ void Draw() noexcept {
     // ImGui is only touched on this thread; the render worker replays a frozen copy.
     ApplyConfiguredMappings();
     PersistDisplayModeIfChanged();
-    ApplyFrameInterpolationFps();
     UpdateCursorAutoHide();
     UpdateBootShaderState();
     if (!StartupScreenVisible()) {

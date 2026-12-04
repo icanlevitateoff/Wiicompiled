@@ -326,12 +326,6 @@ target_include_directories(mkw_late_tick_start_tests PRIVATE "${MKW_TEST_RUNTIME
 target_compile_features(mkw_late_tick_start_tests PRIVATE cxx_std_20)
 add_test(NAME mkw_late_tick_start_tests COMMAND mkw_late_tick_start_tests)
 
-add_executable(mkw_vsync_interpolation_cap_tests
-    "${MKW_TEST_RUNTIME_DIR}/tests/vsync_interpolation_cap_tests.cpp")
-target_include_directories(mkw_vsync_interpolation_cap_tests PRIVATE "${MKW_TEST_RUNTIME_DIR}/include")
-target_compile_features(mkw_vsync_interpolation_cap_tests PRIVATE cxx_std_20)
-add_test(NAME mkw_vsync_interpolation_cap_tests COMMAND mkw_vsync_interpolation_cap_tests)
-
 # The emulated Bluetooth controller is pure host code.
 add_executable(mkw_bluetooth_controller_tests
     "${MKW_TEST_RUNTIME_DIR}/tests/bluetooth_controller_tests.cpp"
