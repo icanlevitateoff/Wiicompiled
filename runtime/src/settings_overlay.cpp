@@ -1305,11 +1305,16 @@ void DrawGraphicsSettings() {
             RuntimeConfigFile::LogVsyncWarningSuppressed();
         }
     }
-    if (ImGui::Checkbox("Hide VSync warning", &g_suppressVsyncWarning)) {
-        RuntimeConfigFile::SetSuppressVsyncWarning(g_suppressVsyncWarning);
-        if (g_suppressVsyncWarning && !g_vsync) {
-            RuntimeConfigFile::LogVsyncWarningSuppressed();
+    // The warning only appears with VSync off, so the option is hidden otherwise.
+    if (!g_vsync) {
+        ImGui::Indent();
+        if (ImGui::Checkbox("Hide VSync warning", &g_suppressVsyncWarning)) {
+            RuntimeConfigFile::SetSuppressVsyncWarning(g_suppressVsyncWarning);
+            if (g_suppressVsyncWarning) {
+                RuntimeConfigFile::LogVsyncWarningSuppressed();
+            }
         }
+        ImGui::Unindent();
     }
     // The debug overlay builds on the FPS readout, so it holds the checkbox on without
     // touching the saved show_fps value.
