@@ -237,6 +237,7 @@ public sealed partial class CxxLinearCodeGenerator
                      .DistinctBy(static variant => variant.Symbol, StringComparer.Ordinal)
                      .OrderBy(static variant => variant.Symbol, StringComparer.Ordinal))
         {
+            AppendStateFreeResultDeclaration(sb, variant.Target, variant.Contract);
             sb.AppendLine($"extern \"C\" {StateFreeReturnType(variant.Target, variant.Contract)} {StateFreeCallingConvention(variant.Contract)}{variant.Symbol}({StateFreeParameterList(variant.Contract, includeNames: false)});");
         }
         if (guestAbiContract.DirectCallTargets.Any(stateFreeCallSymbols.ContainsKey)) sb.AppendLine();
@@ -554,17 +555,26 @@ public sealed partial class CxxLinearCodeGenerator
                         case IrBranch br:
                             var trueLabel = RequireLabel(br.TrueLabel, labelNames, block.Label, signature.Name);
                             var falseLabel = RequireLabel(br.FalseLabel, labelNames, block.Label, signature.Name);
-                            var cond = flagElision.FusedBranches.TryGetValue(block.Label, out var fusedCompare)
-                                ? FusedConditionExpression(fusedCompare, types, localPaired)
+                            var hasFused = flagElision.FusedBranches.TryGetValue(block.Label, out var fusedCompare);
+                            var cond = hasFused
+                                ? FusedConditionExpression(fusedCompare!, types, localPaired)
                                 : ToCondition(br.Condition, br.ConditionRegister, types);
                             // The false edge is often pure fallthrough with no
                             // representation normalization, which used to emit an
                             // empty "} else {}". Build it first and keep the else
                             // only when it actually carries something.
                             var falseEdge = new StringBuilder();
+                            if (hasFused && fusedCompare!.MaterializeOn == FusedCrMaterializeEdge.False)
+                            {
+                                EmitSetCrField(falseEdge, "        ", fusedCompare.SourceCompare!, types, localPaired);
+                            }
                             EmitNormalizePairedStateOnEdge(falseEdge, "        ", block.Label, br.FalseLabel, pairedOut, pairedIn, resumableBody ? null : pairedEdgeLiveness.In);
                             EmitGotoUnlessFallthrough(falseEdge, "        ", block.Label, br.FalseLabel, nextBlockLabels, labelNames, signature.Name);
                             body.AppendLine($"    if ({cond}) {{");
+                            if (hasFused && fusedCompare!.MaterializeOn == FusedCrMaterializeEdge.True)
+                            {
+                                EmitSetCrField(body, "        ", fusedCompare.SourceCompare!, types, localPaired);
+                            }
                             EmitNormalizePairedStateOnEdge(body, "        ", block.Label, br.TrueLabel, pairedOut, pairedIn, resumableBody ? null : pairedEdgeLiveness.In);
                             EmitGotoUnlessFallthrough(body, "        ", block.Label, br.TrueLabel, nextBlockLabels, labelNames, signature.Name);
                             if (falseEdge.Length != 0)
